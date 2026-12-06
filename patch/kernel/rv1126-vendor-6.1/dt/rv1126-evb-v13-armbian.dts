@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/dts-v1/;
+
+#include <dt-bindings/leds/common.h>
+
+#include "rv1126.dtsi"
+#include "rv1126-evb-v13.dtsi"
+
+/ {
+	model = "Rockchip RV1126 EVB DDR3 V13";
+	compatible = "rockchip,rv1126-evb-ddr3-v13", "rockchip,rv1126";
+
+	aliases {
+		ethernet0 = &gmac;
+		serial2 = &uart2;
+	};
+
+	chosen {
+		stdout-path = "serial2:1500000n8";
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-0 {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_YELLOW>;
+			gpios = <&gpio1 RK_PD6 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-1 {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_BLUE>;
+			gpios = <&gpio2 RK_PA0 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+	};
+};
+
+&fiq_debugger {
+	status = "disabled";
+};
+
+&uart2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart2m1_xfer>;
+	status = "okay";
+};
+
+&gmac {
+	phy-mode = "rmii";
+	clock_in_out = "output";
+	snps,reset-gpio = <&gpio3 RK_PC5 GPIO_ACTIVE_LOW>;
+	snps,reset-delays-us = <0 50000 50000>;
+	assigned-clocks = <&cru CLK_GMAC_SRC>, <&cru CLK_GMAC_TX_RX>;
+	assigned-clock-parents = <&cru CLK_GMAC_SRC_M0>, <&cru RMII_MODE_CLK>;
+	assigned-clock-rates = <50000000>;
+	pinctrl-0 = <&rmiim0_miim &rmiim0_bus2 &rmii_extra_pins>;
+	/delete-property/ tx_delay;
+	/delete-property/ rx_delay;
+};
+
+&pinctrl {
+	ethernet {
+		rmii_extra_pins: rmii-extra-pins {
+			rockchip,pins = <3 RK_PC0 2 &pcfg_pull_none_drv_level_0>,
+					<3 RK_PC2 2 &pcfg_pull_none>;
+		};
+	};
+};
+
+&usbdrd_dwc3 {
+	dr_mode = "host";
+};
+
+&sfc {
+	status = "disabled";
+};
+
+&wireless_wlan {
+	status = "disabled";
+};
+
+/* This board uses the IMX335 in place of the EVB sensor options. */
+&ar0230 {
+	status = "disabled";
+};
+
+&ov4689 {
+	status = "disabled";
+};
+
+&os04a10 {
+	status = "disabled";
+};
+
+&csi_dphy1 {
+	status = "disabled";
+};
+
+&mipi_in_ucam0 {
+	remote-endpoint = <&imx335_out>;
+};
+
+&i2c1 {
+	imx335@1a {
+		compatible = "sony,imx335";
+		reg = <0x1a>;
+		clocks = <&cru CLK_MIPICSI_OUT>;
+		clock-names = "xvclk";
+		power-domains = <&power RV1126_PD_VI>;
+		pinctrl-names = "rockchip,camera_default";
+		pinctrl-0 = <&mipicsi_clk0>;
+		avdd-supply = <&vcc_avdd>;
+		dovdd-supply = <&vcc_dovdd>;
+		dvdd-supply = <&vcc_dvdd>;
+		reset-gpios = <&gpio1 RK_PD5 GPIO_ACTIVE_LOW>;
+		rockchip,camera-module-index = <1>;
+		rockchip,camera-module-facing = "front";
+		rockchip,camera-module-name = "MTV4-IR-E-P";
+		rockchip,camera-module-lens-name = "40IRC-4MP-F16";
+
+		port {
+			imx335_out: endpoint {
+				remote-endpoint = <&mipi_in_ucam0>;
+				data-lanes = <1 2 3 4>;
+			};
+		};
+	};
+};
+
+&mipi_csi2_hw {
+	status = "okay";
+};
